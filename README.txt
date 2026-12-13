@@ -22,7 +22,7 @@ WHAT IT DOES
 FILES
   toggle_minimize_windows_on_monitor_under_cursor.ps1   the tool (PowerShell + compiled C# helper)
   run_toggle_minimize_hidden.vbs                        hidden launcher used by the shortcut (no console flash)
-  install_hotkey_shortcut_ctrl_alt_d.ps1                creates the Start Menu shortcut with the hotkey
+  install_hotkey_shortcut_ctrl_alt_d.ps1                installer v2: choose hotkey + location, conflict checks, -Uninstall
   SafeShowDesktop - Ctrl+Alt+D.lnk copy of the installed shortcut (reference only)
   bin\MonDeskNative_v1_1.dll                            compiled helper, built automatically on first run
   state\minimized_windows_monitor_<L_T_R_B>.txt         windows minimized per monitor (deleted on next press)
@@ -33,14 +33,26 @@ FILES
                                                         saves a version: folder in versions\ AND git commit
 
 INSTALL
-  1. Run install_hotkey_shortcut_ctrl_alt_d.ps1 (aborts if Ctrl+Alt+D is already used by another shortcut).
+  0. Downloaded files: right-click each .ps1 / .vbs > Properties > Unblock (Windows blocks downloaded scripts).
+  1. Right-click install_hotkey_shortcut_ctrl_alt_d.ps1 > Run with PowerShell. The installer:
+     - checks the default hotkey Ctrl+Alt+D and shows whether it is free;
+     - Enter keeps the default, or type another hotkey (two or more of Ctrl/Alt/Shift + A-Z, 0-9 or F1-F12);
+     - checks the chosen hotkey; if taken, says by what (shortcut file, or "a running program") and lets you
+       choose another or keep it anyway (if two shortcuts share a hotkey, only one of them works);
+     - asks where to put the shortcut: Start Menu (default, no desktop icon) or Desktop (also clickable);
+     - replaces an older SafeShowDesktop shortcut and prints where the new one is and how to remove it.
+     Check a hotkey without installing:  ... install_hotkey_shortcut_ctrl_alt_d.ps1 -CheckOnly 'Ctrl+Shift+K'
+     Not detectable: shortcuts inside programs (the global hotkey wins there) and AltGr characters on some
+     keyboard layouts (Ctrl+Alt+key can type a character there).
   2. SIGN OUT AND SIGN IN AGAIN. Explorer registers shortcut hotkeys only at sign-in;
      restarting Explorer or copying the shortcut to the Desktop was tested and did NOT help.
-  Shortcut location:
-     %APPDATA%\Microsoft\Windows\Start Menu\Programs\SafeShowDesktop - Ctrl+Alt+D.lnk
+  Shortcut location (the installer prints the exact path; name ends with the chosen hotkey):
+     Start Menu: %APPDATA%\Microsoft\Windows\Start Menu\Programs\SafeShowDesktop - <hotkey>.lnk
+     Desktop:    <your Desktop>\SafeShowDesktop - <hotkey>.lnk
 
 UNINSTALL
-  Delete the Start Menu shortcut above (hotkey stops after next sign-in). The folder can then be deleted.
+  Run the installer with -Uninstall (moves every SafeShowDesktop shortcut to the Recycle Bin), or delete the
+  shortcut file it printed. The hotkey stops after the next sign-in. The folder can then be deleted.
 
 BEHAVIOR NOTES
   - Response time about 1 s per press (mostly PowerShell startup; script itself ~0.2 s).
