@@ -22,7 +22,7 @@ WHAT IT DOES
 FILES
   toggle_minimize_windows_on_monitor_under_cursor.ps1   the tool (PowerShell + compiled C# helper)
   run_toggle_minimize_hidden.vbs                        hidden launcher used by the shortcut (no console flash)
-  install_hotkey_shortcut_ctrl_alt_d.ps1                installer v2: choose hotkey + location, conflict checks, -Uninstall
+  install_SafeShowDesktop.ps1                installer v2: choose hotkey + location, conflict checks, -Uninstall
   SafeShowDesktop - Ctrl+Alt+D.lnk copy of the installed shortcut (reference only)
   bin\MonDeskNative_v1_1.dll                            compiled helper, built automatically on first run
   state\minimized_windows_monitor_<L_T_R_B>.txt         windows minimized per monitor (deleted on next press)
@@ -34,14 +34,14 @@ FILES
 
 INSTALL
   0. Downloaded files: right-click each .ps1 / .vbs > Properties > Unblock (Windows blocks downloaded scripts).
-  1. Right-click install_hotkey_shortcut_ctrl_alt_d.ps1 > Run with PowerShell. The installer:
+  1. Right-click install_SafeShowDesktop.ps1 > Run with PowerShell. The installer:
      - checks the default hotkey Ctrl+Alt+D and shows whether it is free;
      - Enter keeps the default, or type another hotkey (two or more of Ctrl/Alt/Shift + A-Z, 0-9 or F1-F12);
      - checks the chosen hotkey; if taken, says by what (shortcut file, or "a running program") and lets you
        choose another or keep it anyway (if two shortcuts share a hotkey, only one of them works);
      - asks where to put the shortcut: Start Menu (default, no desktop icon) or Desktop (also clickable);
      - replaces an older SafeShowDesktop shortcut and prints where the new one is and how to remove it.
-     Check a hotkey without installing:  ... install_hotkey_shortcut_ctrl_alt_d.ps1 -CheckOnly 'Ctrl+Shift+K'
+     Check a hotkey without installing:  ... install_SafeShowDesktop.ps1 -CheckOnly 'Ctrl+Shift+K'
      Not detectable: shortcuts inside programs (the global hotkey wins there) and AltGr characters on some
      keyboard layouts (Ctrl+Alt+key can type a character there).
   2. SIGN OUT AND SIGN IN AGAIN. Explorer registers shortcut hotkeys only at sign-in;

@@ -1,4 +1,4 @@
-# install_hotkey_shortcut_ctrl_alt_d.ps1  v2  (SafeShowDesktop installer)
+# install_SafeShowDesktop.ps1  v2  (SafeShowDesktop installer)
 # Creates the shortcut that runs SafeShowDesktop with a hotkey. Interactive:
 #   1. checks the default hotkey Ctrl+Alt+D and shows whether it is free
 #   2. Enter = keep the default, or type another hotkey (allowed even if the default is free or taken)
@@ -8,16 +8,16 @@
 # Checks: (a) other .lnk shortcuts in Start Menu / Desktop with the same hotkey - names the file
 #         (b) a running program holding the hotkey globally - test RegisterHotKey + UnregisterHotKey at once
 #         Not checkable: shortcuts inside programs, AltGr characters of some keyboard layouts (warning only).
-# Usage:  powershell -ExecutionPolicy Bypass -File install_hotkey_shortcut_ctrl_alt_d.ps1
+# Usage:  powershell -ExecutionPolicy Bypass -File install_SafeShowDesktop.ps1
 #         ... -Uninstall                     removes every SafeShowDesktop shortcut (to the Recycle Bin)
 #         ... -CheckOnly 'Ctrl+Shift+K'      only reports whether a hotkey is free, changes nothing
 # Hotkey format: two or more of Ctrl / Alt / Shift + one key A-Z, 0-9 or F1-F12 (shortcut hotkeys cannot use the Win key).
-# Log: install_hotkey_shortcut_ctrl_alt_d_log.txt (same folder). Line format: <local time yyyy-MM-dd HH:mm:ss> | <message>
+# Log: install_SafeShowDesktop_log.txt (same folder). Line format: <local time yyyy-MM-dd HH:mm:ss> | <message>
 param([switch]$Uninstall, [string]$CheckOnly)
 $ErrorActionPreference = 'Stop'
 try { $Host.UI.RawUI.WindowTitle = 'SafeShowDesktop - install hotkey shortcut' } catch {}
 $baseDir = $PSScriptRoot
-$logFile = Join-Path $baseDir 'install_hotkey_shortcut_ctrl_alt_d_log.txt'
+$logFile = Join-Path $baseDir 'install_SafeShowDesktop_log.txt'
 $vbs     = Join-Path $baseDir 'run_toggle_minimize_hidden.vbs'
 $default = 'Ctrl+Alt+D'
 $places  = [ordered]@{
@@ -28,7 +28,7 @@ $scanDirs = @($places['StartMenu'], (Join-Path $env:ProgramData 'Microsoft\Windo
 
 function Log([string]$msg) {
     if (-not (Test-Path $logFile)) {
-        @('# Produced by: install_hotkey_shortcut_ctrl_alt_d.ps1 (SafeShowDesktop installer)', '# Line format: <local time yyyy-MM-dd HH:mm:ss> | <message>') | Set-Content -Path $logFile -Encoding UTF8
+        @('# Produced by: install_SafeShowDesktop.ps1 (SafeShowDesktop installer)', '# Line format: <local time yyyy-MM-dd HH:mm:ss> | <message>') | Set-Content -Path $logFile -Encoding UTF8
     }
     Add-Content -Path $logFile -Value ('{0} | {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg) -Encoding UTF8
 }

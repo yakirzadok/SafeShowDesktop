@@ -12,7 +12,7 @@ try { $Host.UI.RawUI.WindowTitle = 'Test - SafeShowDesktop installer v2 conflict
 $log = Join-Path $PSScriptRoot 'test_installer_v2_conflict_paths_log.txt'
 if (-not (Test-Path $log)) { @('# Produced by: test_installer_v2_conflict_paths.ps1', '# Line format: <local time yyyy-MM-dd HH:mm:ss> | <message>') | Set-Content $log -Encoding UTF8 }
 function Log([string]$m) { $l = '{0} | {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m; Add-Content $log $l -Encoding UTF8; Write-Output $l }
-$inst = Join-Path (Split-Path $PSScriptRoot -Parent) 'install_hotkey_shortcut_ctrl_alt_d.ps1'
+$inst = Join-Path (Split-Path $PSScriptRoot -Parent) 'install_SafeShowDesktop.ps1'
 
 # helper that holds Ctrl+Shift+K (MOD_CONTROL 2 + MOD_SHIFT 4, VK 0x4B) for 25 s
 $holder = Join-Path $PSScriptRoot 'test_hold_hotkey_ctrl_shift_k_25s.ps1'
@@ -41,4 +41,4 @@ Log ('   test shortcut recycled, exists now = ' + (Test-Path $tl))
 
 Log 'C) interactive: Ctrl+Shift+K (taken) -> R -> default -> Start Menu'
 ("Ctrl+Shift+K`nR`n`n`n") | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $inst 2>&1 | ForEach-Object { Log ('   ' + $_) }
-Log ('   installer log tail: ' + ((Get-Content (Join-Path (Split-Path $PSScriptRoot -Parent) 'install_hotkey_shortcut_ctrl_alt_d_log.txt') -Tail 1)))
+Log ('   installer log tail: ' + ((Get-Content (Join-Path (Split-Path $PSScriptRoot -Parent) 'install_SafeShowDesktop_log.txt') -Tail 1)))
