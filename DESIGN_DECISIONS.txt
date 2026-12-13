@@ -1,0 +1,112 @@
+SafeShowDesktop - design decisions and findings (v1, 2026-12-13)
+=====================================================================
+Record of the questions, options, tests and decisions made while building the tool (tool v1.1).
+Machine: Windows 10, 3 monitors, left to right:
+  DISPLAY2 1920x1080 at X=-3600 | DISPLAY1 1680x1050 at X=-1680 | DISPLAY3 1680x1050 at X=0 (primary)
+
+1. GOAL
+   Win+D shows the desktop on all monitors. Wanted: the same for one chosen monitor only.
+   Motivation: presenting a full-screen PowerPoint slideshow on one monitor shared in Zoom - Win+D on
+   another monitor also minimizes the slideshow, and the participants see the desktop.
+   Windows 10 has no built-in per-monitor option (Win+Home and Win+Down also act globally / per window).
+
+2. APPROACHES CONSIDERED
+   - AutoHotkey script: instant, any key combo (incl. Win key), keeps state in memory; needs install
+     and a resident process. Checked: AutoHotkey is NOT installed (registry, files, PATH, .ahk association).
+   - PowerShell script + .lnk shortcut hotkey: no install, no resident process; ~1 s per press;
+     .lnk hotkeys allow only Ctrl+Alt+X / Ctrl+Shift+X style (no Win key).   <- CHOSEN
+   - Third-party tools (DisplayFusion, Dual Monitor Tools): not evaluated in detail.
+   Preference applied: non-invasive, nothing installed, no system setting changed.
+
+3. HOTKEY AND SHORTCUT
+   - Ctrl+Alt+D; install script scans Start Menu and Desktop .lnk files for a conflicting hotkey first.
+     (Global hotkeys registered by running programs were not checked.)
+   - Shortcut lives in the Start Menu (a .lnk hotkey works only from Start Menu or Desktop).
+   - FINDING: Explorer registers .lnk hotkeys only at sign-in. Restarting Explorer did not help;
+     a copy on the Desktop did not help; sign out + sign in did. The Desktop copy was then removed
+     (Recycle Bin) - two shortcuts with the same hotkey are redundant.
+   - Hidden launcher run_toggle_minimize_hidden.vbs avoids a console flash. Note: Microsoft is phasing
+     VBScript out of future Windows versions; an exe launcher would remove that dependency.
+   - Launch source is not distinguished: hotkey, Start Menu click and icon double-click all act on the
+     monitor under the cursor. Idea (not built): a -Monitor left|middle|right parameter with one icon per monitor.
+
+4. WHY A STATE FILE
+   - The script process exits after every press, so a file is its only memory between presses
+     (AutoHotkey or Explorer's Win+D keep the same list in memory).
+   - The list separates windows the tool minimized from windows that were already minimized by hand.
+     Restoring "all minimized windows on this monitor" would also bring back windows minimized on purpose.
+   - Stateless alternative (not built): visible windows -> minimize them; none -> restore all minimized
+     windows whose pre-minimize position is on this monitor. Cost: brings back hand-minimized windows.
+   - One state file per monitor (key = monitor rectangle L_T_R_B); monitors are independent
+     (tested: left minimize, right minimize, left restore, right restore).
+
+5. EDGE CASES (analysis; behavior of v1.1)
+   - All listed windows closed / restored by hand -> nothing to restore -> the press minimizes (acts as 1st press).
+   - Some closed -> the remaining minimized ones are restored.
+   - New windows opened after minimizing -> listed ones restored, new ones untouched; next press minimizes all.
+   - Forgotten state / after reboot -> worst case one extra press. No state that gets "stuck".
+   - Window handle (HWND) reuse after reboot: a different window could get an old handle; if it is minimized
+     (e.g. an app minimized to the tray, which is minimized + hidden) it could be shown by mistake.
+     A window handle identifies a window, never a program/process.
+   - v1.1 validation (cost < 1 ms): state ignored if written before the last boot (boot time from
+     GetTickCount64, 10 s tolerance); a window is restored only if same handle + same process id +
+     same process start time + same pre-minimize monitor (GetWindowPlacement rcNormalPosition).
+   - Expiry of the state file after N hours: considered, not built (a double press solves the same case).
+   - Win+D interaction (tested): Win+D really minimizes windows (IsIconic=True), including Administrator
+     windows. Afterwards Ctrl+Alt+D on a monitor without state does nothing; with state it restores the
+     listed windows (they are minimized and pass validation).
+
+6. Z-ORDER ON RESTORE
+   - v1: asynchronous restore lost the original stacking order.
+   - v1.1: restore without activation (SW_SHOWNOACTIVATE), wait until no window is minimized (max 300 ms,
+     measured 10 ms), re-stack with a SetWindowPos chain, activate the top window.
+     Result: top window correct; Explorer windows kept their order; UWP "Settings" came up one place higher.
+   - Idea (not built, low value, +~50 ms): a second re-stack pass after ~50 ms.
+
+7. COMPILED HELPER (DLL)
+   - PowerShell cannot call Win32 functions directly; Add-Type compiles C# with DllImport.
+     Without caching, Add-Type compiles every run (writes a temp DLL in %TEMP% anyway, +~0.5 s).
+   - The script carries fixed C# source text; on first run it is compiled once to bin\MonDeskNative_<ver>.dll,
+     later runs only load it. First run v1: 986 ms, later 252 ms (script-internal time).
+   - The script only checks that the DLL file exists, so after any change in the C# part the DLL name must
+     change (v1 -> v1_1), otherwise the old DLL is loaded. PowerShell-only changes need no new name.
+   - Old DLLs stay in bin\ forever (a few KB each, synced to Drive). Options (deferred by decision):
+     fixed name + source hash check and overwrite (no accumulation, no deletion) or hash-named files with cleanup.
+   - Antivirus: Add-Type is scanned by AMSI; the APIs used are window-management only (OpenProcess only with
+     PROCESS_QUERY_LIMITED_INFORMATION). No detection so far. Defining P/Invoke in memory via Reflection
+     would avoid the file but is a technique typical of attack tools - more suspicious, rejected.
+
+8. PERFORMANCE (measured 2026-12-13)
+   - Full launch (powershell.exe -File ... -DryRun, launch to exit): 1023 / 1038 / 1145 ms.
+   - Script-internal: 243-245 ms. => ~800 ms (~75%) is PowerShell startup.
+   - v1.1: minimize 38-538 ms (538 = first run with compile), restore 130-307 ms.
+   - v1.1 validation and re-stacking add only a few ms.
+
+9. POWERSHELL SCRIPT vs EXE
+   - Script: edit and run immediately, fully readable, no unsigned exe for AV/SmartScreen to judge, easy
+     debugging (-DryRun, console), text diffs in git, already tested.
+   - Exe: ~0.1 s or less per press (estimate), no VBScript launcher. Needs a compile step for every change.
+   - C# exe: compiler csc.exe already present (.NET Framework, used by Add-Type).
+   - C exe: fastest start (estimate: a few ms vs 50-100 ms for .NET), smallest, no .NET; more code.
+     No C compiler on this PC: Visual Studio Build Tools 2022 is installed WITHOUT the C++ workload
+     (no cl.exe, no Windows SDK); no gcc/tcc/clang. Options: add the C++ workload (GBs, changes the setup),
+     a portable compiler (TCC/MinGW zip), or cross-compile in Claude's cloud workspace and copy only the exe.
+   - Decision for now: keep the PowerShell script. An exe is the only change that noticeably shortens response.
+
+10. ADMINISTRATOR WINDOWS
+   Not minimized (UIPI). Options and security reasoning in README.txt, section "ADMINISTRATOR WINDOWS - DECISION".
+   Decision: accepted limitation.
+
+11. VERSIONS AND PUBLISHING
+   - Rule: before changing a working tool, the previous version must already be saved - on the PC as a
+     versions\ folder copy AND as a git commit (both; backup_current_version_snapshot.ps1 v2 does both).
+     Local .git = the version history on this PC (not a copy); GitHub = the copy, updated by push.
+   - versions\v1_2026-12-13_0502 and versions\v1.1_2026-12-13_0508 hold manual snapshots.
+   - git: a local repository in this folder (history in .git inside the folder, like claude-hebrew-bidi).
+     .gitignore keeps out state\, bin\, logs, versions\ and the .lnk copy (private window titles,
+     machine-specific paths, generated files).
+   - Risk: a .git folder inside a Google-Drive-synced folder can be damaged by sync, mainly when edited from
+     two machines; a remote copy on GitHub allows re-cloning. Alternative: --separate-git-dir outside Drive.
+   - GitHub (private repo) = a copy updated by push; the local folder stays the working original.
+     Sharing the Drive folder is fine for family, but exposes logs/state (window titles) and has no real
+     version history; GitHub is the better place for public publishing.

@@ -1,0 +1,10 @@
+# runtime state - window titles of open windows (private)
+state/
+# compiled helper - rebuilt automatically from the script
+bin/
+# logs - window titles and timestamps (private)
+*_log.txt
+# manual snapshots - git history replaces them
+versions/
+# shortcut copy - machine-specific absolute paths
+*.lnk
